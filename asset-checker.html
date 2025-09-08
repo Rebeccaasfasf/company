@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maison d’Essence — Asset Checker</title>
+<style>
+  body{font-family:Arial, sans-serif; margin:20px;}
+  h1{margin:0 0 8px 0}
+  .muted{color:#666}
+  table{border-collapse:collapse; width:100%; margin-top:12px;}
+  th,td{border:1px solid #ddd; padding:8px; text-align:left; font-size:14px}
+  th{background:#f8fafc}
+  .ok{color:green; font-weight:700}
+  .fail{color:#b00020; font-weight:700}
+  img.thumb{width:80px; height:60px; object-fit:cover; border-radius:6px; border:1px solid #ddd}
+  input[type=text]{width:360px; padding:8px; border:1px solid #ccc; border-radius:6px}
+  button{padding:8px 12px; border:0; background:#0a5c3b; color:#fff; border-radius:6px; cursor:pointer}
+  button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+  <h1>Asset Checker</h1>
+  <div class="muted">Checks if required images exist under the <code>/assets/</code> path on your deployed site.</div>
+  <div style="margin-top:10px">
+    <label>Assets base path: <input id="base" type="text" value="/assets/"></label>
+    <button id="run">Run Check</button>
+  </div>
+  <table id="tbl">
+    <thead>
+      <tr><th>#</th><th>File</th><th>URL</th><th>Status</th><th>Preview</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+<script>
+const assets = ['hero.jpg', 'botanicals.jpg', 'rosejasmine.jpg', 'partnership.jpg', 'about-archive.jpg', 'about-stills.jpg', 'about-filling.jpg', 'about-lab.jpg', 'pine.jpg', 'lavender.jpg', 'oakmoss.jpg', 'resin.jpg', 'darkbottle.jpg', 'testtubes.jpg', 'kelp.jpg', 'sus-flower_field.jpg', 'sus-resins_bag.jpg', 'sus-solar_recycle.jpg', 'sus-leaf.jpg', 'sus-jasmine_basket.jpg', 'sus-bottle_flowers.jpg', 'oem-bottling_line.jpg', 'oem-tanks.jpg', 'oem-warehouse1.jpg', 'oem-warehouse2.jpg'];
+const tbody = document.querySelector("#tbl tbody");
+const baseInput = document.getElementById("base");
+const runBtn = document.getElementById("run");
+
+function row(i, name, url) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${i+1}</td>
+                  <td><code>${name}</code></td>
+                  <td><a href="${url}" target="_blank">${url}</a></td>
+                  <td id="status-${i}">…</td>
+                  <td id="prev-${i}"></td>`;
+  tbody.appendChild(tr);
+}
+
+async function checkOne(i, name, base) {
+  const url = base.replace(/\/$/, '') + '/' + name;
+  const s = document.getElementById('status-'+i);
+  const p = document.getElementById('prev-'+i);
+  s.textContent = 'Checking…';
+
+  try {
+    const resp = await fetch(url, { method: 'GET', cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const img = new Image();
+    img.className = 'thumb';
+    img.onload = () => { s.textContent = 'OK'; s.className='ok'; p.innerHTML=''; p.appendChild(img); };
+    img.onerror = () => { s.textContent = 'Loaded but not an image'; s.className='fail'; };
+    img.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+  } catch (e) {
+    s.textContent = 'Missing (' + (e.message||'error') + ')';
+    s.className='fail';
+  }
+}
+
+function run() {
+  tbody.innerHTML = '';
+  const base = baseInput.value || '/assets/';
+  assets.forEach((name, i) => {
+    const url = base.replace(/\/$/, '') + '/' + name;
+    row(i, name, url);
+  });
+  (async () => {
+    for (let i=0;i<assets.length;i++) { await checkOne(i, assets[i], base); }
+    runBtn.disabled = false;
+  })();
+}
+
+runBtn.addEventListener('click', () => { runBtn.disabled = true; run(); });
+window.addEventListener('load', run);
+</script>
+</body>
+</html>
